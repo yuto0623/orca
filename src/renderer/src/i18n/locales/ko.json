@@ -25671,11 +25671,6 @@
         "hostAskDescription": "다시 시작하면 진행 중인 작업이 중단됩니다.",
         "hostAskRestart": "다시 시작"
       },
-      "oauthUsage": {
-        "title": "Claude 사용량 주기적 조회",
-        "description": "Claude Code 로그인 정보로 사용량, 크레딧 및 비활성 계정을 확인합니다. 끄면 실행 중인 터미널 세션에서 제공하는 실시간 사용량만 표시합니다.",
-        "about": "Claude 사용량 주기적 조회 정보"
-      },
       "organizationSuffix": "조직 ···{{suffix}}",
       "personalOrganization": "개인"
     },

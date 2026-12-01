@@ -26303,11 +26303,6 @@
         "hostAskDescription": "Reiniciar interrompe o trabalho em andamento.",
         "hostAskRestart": "Reiniciar"
       },
-      "oauthUsage": {
-        "title": "Consulta de uso do Claude",
-        "description": "Usa seu login do Claude Code para consultar o uso, os créditos e as contas inativas. Desative para usar apenas as leituras em tempo real das sessões do terminal.",
-        "about": "Sobre a consulta de uso do Claude"
-      },
       "organizationSuffix": "Organização ···{{suffix}}",
       "personalOrganization": "Pessoal"
     },

@@ -26109,11 +26109,6 @@
         "hostAskDescription": "Le redémarrage interrompt le travail en cours.",
         "hostAskRestart": "Redémarrer"
       },
-      "oauthUsage": {
-        "title": "Suivi de l’utilisation de Claude",
-        "description": "Utilise votre connexion Claude Code pour consulter l’utilisation, les crédits et les comptes inactifs. Désactivez cette option pour utiliser uniquement les données en direct des sessions de terminal.",
-        "about": "À propos du suivi de l’utilisation de Claude"
-      },
       "organizationSuffix": "Organisation ···{{suffix}}",
       "personalOrganization": "Personnelle"
     },

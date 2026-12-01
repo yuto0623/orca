@@ -25873,11 +25873,6 @@
         "hostAskDescription": "Ein Neustart beendet laufende Arbeit.",
         "hostAskRestart": "Neu starten"
       },
-      "oauthUsage": {
-        "title": "Claude-Nutzungsabfrage",
-        "description": "Verwendet deine Claude-Code-Anmeldung, um Nutzung, Guthaben und inaktive Konten abzufragen. Deaktiviere diese Option, um nur Live-Daten aus Terminalsitzungen zu verwenden.",
-        "about": "Über die Claude-Nutzungsabfrage"
-      },
       "organizationSuffix": "Organisation ···{{suffix}}",
       "personalOrganization": "Persönlich"
     },

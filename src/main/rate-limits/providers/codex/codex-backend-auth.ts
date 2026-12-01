@@ -7,8 +7,6 @@ import {
 } from '../auth-filesystem-operation'
 import type { CodexRateLimitFetchOptions } from './codex-rate-limit-fetch-options'
 
-export const CODEX_BACKEND_TIMEOUT_MS = 10_000
-
 export type CodexBackendRequest = (url: string, init: RequestInit) => Promise<Response>
 
 type CodexAuthFile = {
@@ -66,7 +64,7 @@ function getCodexHomePath(codexHomePath?: string | null): string {
 export type CodexBackendTokens = { accessToken: string; accountId: string | null }
 
 /** The ChatGPT tokens in a home's auth.json; null for an API-key or other login without an access token. */
-export async function readCodexBackendTokens(
+async function readCodexBackendTokens(
   options: CodexRateLimitFetchOptions | { codexHomePath?: string | null } | undefined,
   signal: AbortSignal
 ): Promise<CodexBackendTokens | null> {
@@ -76,7 +74,7 @@ export async function readCodexBackendTokens(
   return accessToken ? { accessToken, accountId: auth.tokens?.account_id ?? null } : null
 }
 
-export function codexBackendAuthHeaders(tokens: CodexBackendTokens): Record<string, string> {
+function codexBackendAuthHeaders(tokens: CodexBackendTokens): Record<string, string> {
   const headers: Record<string, string> = {
     Authorization: `Bearer ${tokens.accessToken}`,
     'User-Agent': 'codex-cli',

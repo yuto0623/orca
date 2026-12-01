@@ -25873,11 +25873,6 @@
         "hostAskDescription": "Yeniden başlatma, süren işi durdurur.",
         "hostAskRestart": "Yeniden başlat"
       },
-      "oauthUsage": {
-        "title": "Claude kullanımını sorgula",
-        "description": "Kullanımı, kredileri ve etkin olmayan hesapları kontrol etmek için Claude Code oturumunuzu kullanır. Yalnızca çalışan terminal oturumlarından gelen canlı verileri kullanmak için kapatın.",
-        "about": "Claude kullanım sorgulaması hakkında"
-      },
       "organizationSuffix": "Kuruluş ···{{suffix}}",
       "personalOrganization": "Kişisel"
     },

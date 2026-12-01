@@ -25333,11 +25333,6 @@
         "hostAskDescription": "再起動すると進行中の作業は停止します。",
         "hostAskRestart": "再起動"
       },
-      "oauthUsage": {
-        "title": "Claude の使用量の定期取得",
-        "description": "Claude Code のログイン情報を使って、使用量、クレジット、非アクティブなアカウントを確認します。オフにすると、実行中のターミナルセッションからの使用量データのみを表示します。",
-        "about": "Claude の使用量の定期取得について"
-      },
       "organizationSuffix": "組織 ···{{suffix}}",
       "personalOrganization": "個人"
     },

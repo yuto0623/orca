@@ -28,8 +28,8 @@ function inactiveIds(hostSelection: string | null, wslSelection: string | null):
 }
 
 describe('resolveInactiveCodexAccounts', () => {
-  it('previews the host System default only while a saved host account is selected', () => {
-    expect(inactiveIds('work', null)).toEqual(['codex-system-default', 'personal'])
+  it('does not probe the system login while a saved host account is selected', () => {
+    expect(inactiveIds('work', null)).toEqual(['personal'])
     expect(inactiveIds(null, null)).toEqual(['work', 'personal'])
     expect(inactiveIds(null, 'work')).toEqual(['personal'])
   })

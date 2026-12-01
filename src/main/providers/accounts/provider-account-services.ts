@@ -37,6 +37,7 @@ export function createProviderAccountServices(
   const agentView = getClaudeAgentViewService()
   void agentView.reconcile(store.getSettings())
   const rateLimits = new RateLimitService()
+  rateLimits.setClaudeOAuthUsageEnabledResolver(() => false)
   const codexRuntimeHome = new CodexRuntimeHomeService(store)
   const codexAccounts = new CodexAccountService(
     store,
@@ -101,19 +102,6 @@ export function createProviderAccountServices(
   )
   store.onSettingsChanged((updates, settings) => {
     void agentView.reconcile(settings)
-    if (updates.claudeOAuthUsageEnabled === false) {
-      rateLimits.discardClaudeOAuthUsage()
-    } else if (updates.claudeOAuthUsageEnabled === true) {
-      void rateLimits
-        .getState()
-        .then((state) => rateLimits.refreshClaudeForTarget(state.claudeTarget))
-        .catch((error: unknown) => {
-          console.warn(
-            '[rate-limits] Failed to refresh Claude usage after enabling polling:',
-            error
-          )
-        })
-    }
     if (updates.antigravityUsageEnabled === false) {
       rateLimits.discardAntigravityUsage()
     } else if (updates.antigravityUsageEnabled === true) {
@@ -203,7 +191,6 @@ export function createProviderAccountServices(
       apiKey: (await readZcodePlanApiKey()) ?? ''
     }
   })
-  rateLimits.setClaudeOAuthUsageEnabledResolver(() => store.getSettings().claudeOAuthUsageEnabled)
   // Opt-in only: stays off until the user accepts the risk disclaimer.
   rateLimits.setAntigravityUsageEnabledResolver(
     () => store.getSettings().antigravityUsageEnabled === true

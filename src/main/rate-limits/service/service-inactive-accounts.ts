@@ -115,7 +115,6 @@ export abstract class RateLimitServiceInactiveAccounts extends RateLimitServiceP
     this.inactiveCodexFetchInFlight = true
 
     let staggerNextProbe = false
-    const concurrentReads: Promise<void>[] = []
     try {
       for (const account of accounts) {
         if (
@@ -149,16 +148,9 @@ export abstract class RateLimitServiceInactiveAccounts extends RateLimitServiceP
         if (home.kind === 'skip') {
           continue
         }
-        const read = this.readInactiveCodexAccount(account, home, fetchGeneration, signal)
-        // HTTP-only reads start no app-server, so they run beside the probes instead of delaying them.
-        if (home.backendUsageOnly) {
-          concurrentReads.push(read)
-          continue
-        }
         staggerNextProbe = true
-        await read
+        await this.readInactiveCodexAccount(account, home, fetchGeneration, signal)
       }
-      await Promise.all(concurrentReads)
 
       if (!signal.aborted && fetchGeneration === this.inactiveCodexAccountsGeneration) {
         this.lastInactiveCodexFetchAt = Date.now()
@@ -183,7 +175,6 @@ export abstract class RateLimitServiceInactiveAccounts extends RateLimitServiceP
       const fresh = await fetchCodexRateLimits({
         codexHomePath: home.managedHomePath,
         readingAccount: account.readingAccount,
-        backendUsageOnly: home.backendUsageOnly,
         networkProxySettings: this.networkProxySettingsResolver?.(),
         signal
       })

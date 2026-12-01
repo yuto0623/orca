@@ -25531,11 +25531,6 @@
         "hostAskDescription": "重新啟動會停止進行中的工作。",
         "hostAskRestart": "重新啟動"
       },
-      "oauthUsage": {
-        "title": "Claude 用量輪詢",
-        "description": "使用 Claude Code 登入憑證查詢用量、額度和非使用中帳戶。關閉後，僅顯示執行中終端機工作階段提供的即時用量。",
-        "about": "關於 Claude 用量輪詢"
-      },
       "organizationSuffix": "組織 ···{{suffix}}",
       "personalOrganization": "個人"
     },

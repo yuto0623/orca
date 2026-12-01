@@ -3,7 +3,7 @@ import type {
   ProviderRateLimits
 } from '../../../../shared/agent-usage/rate-limits/rate-limit-types'
 import { withCodexReadingAccount } from './codex-reading-account'
-import { isCodexAuthError } from '../../../../shared/agent-accounts/codex/codex-auth-errors'
+import { isCodexApiKeyRateLimitError } from '../../../../shared/agent-accounts/codex/codex-auth-errors'
 import {
   buildWslExecArgs,
   buildWslLoginShellCommand
@@ -26,19 +26,10 @@ import { spawnProcessOnWorkerThread } from '../../../worker-thread-child-process
 import { buildConfiguredProxyEnv } from '../../../../shared/network/network-proxy'
 import { getMainHttpClient } from '../../../network/http-client'
 import { probeCodexAuthPresence } from './codex-auth-presence'
-import { classifyCodexApiKeyUsageRejection } from './codex-api-key-usage-rejection'
-import {
-  fetchCodexRateLimitsViaBackend,
-  supplementCodexUsageWindows
-} from './codex-backend-usage-client'
 import type { CodexRateLimitFetchOptions } from './codex-rate-limit-fetch-options'
-import { readCodexBackendOnlyUsage } from './codex-backend-only-usage'
 import { abortedCodexRateLimitResult } from './codex-rate-limit-fetch-result'
 import { terminateCodexProbeChild } from '../../../codex-cli/codex-probe-termination'
-import {
-  consumeCodexRateLimitResetCreditFromBackend,
-  supplementCodexRateLimitResetCredits
-} from './codex-reset-credit-client'
+import { consumeCodexRateLimitResetCreditFromBackend } from './codex-reset-credit-client'
 import { readCodexRateLimitsViaRpc } from './codex-rpc-rate-limit-probe'
 import {
   getHiddenProbeWslCwdSetupCommands,
@@ -158,14 +149,6 @@ export function consumeCodexRateLimitResetCredit(options: {
   return consumeCodexRateLimitResetCreditFromBackend(options, requestCodexBackend)
 }
 
-async function supplementBackendMetadata(
-  limits: ProviderRateLimits,
-  options?: CodexRateLimitFetchOptions
-): Promise<ProviderRateLimits> {
-  const withWindows = await supplementCodexUsageWindows(limits, requestCodexBackend, options)
-  return supplementCodexRateLimitResetCredits(withWindows, requestCodexBackend, options)
-}
-
 function codexUnavailable(error: string, status: 'error' | 'unavailable'): ProviderRateLimits {
   return {
     provider: 'codex',
@@ -174,23 +157,6 @@ function codexUnavailable(error: string, status: 'error' | 'unavailable'): Provi
     updatedAt: Date.now(),
     error,
     status
-  }
-}
-
-async function fetchBackendUsage(
-  options: CodexRateLimitFetchOptions | undefined,
-  readUsage = fetchCodexRateLimitsViaBackend
-): Promise<ProviderRateLimits | null> {
-  try {
-    const result = await readUsage(requestCodexBackend, options)
-    if (options?.signal?.aborted) {
-      return abortedCodexRateLimitResult()
-    }
-    return result?.status === 'ok'
-      ? await supplementCodexRateLimitResetCredits(result, requestCodexBackend, options)
-      : result
-  } catch {
-    return options?.signal?.aborted ? abortedCodexRateLimitResult() : null
   }
 }
 
@@ -206,7 +172,14 @@ async function readCodexRateLimits(
   if (options?.signal?.aborted) {
     return abortedCodexRateLimitResult()
   }
-  const authPresence = await probeCodexAuthPresence(options?.codexHomePath, {
+  const home = options?.codexHomePath
+  if (home && parseWslUncPath(home)) {
+    const refusal = await stoppedWslHomeRefusal(home)
+    if (refusal) {
+      return refusal
+    }
+  }
+  const authPresence = await probeCodexAuthPresence(home, {
     signal: options?.signal
   })
   if (options?.signal?.aborted) {
@@ -224,40 +197,8 @@ async function readCodexRateLimits(
     )
   }
 
-  if (options?.backendUsageOnly) {
-    return (
-      (await fetchBackendUsage(options, readCodexBackendOnlyUsage)) ??
-      codexUnavailable('Codex usage is unavailable', 'error')
-    )
-  }
-  const isWslHome = Boolean(options?.codexHomePath && parseWslUncPath(options.codexHomePath))
-  const wslBackendResult = isWslHome ? await fetchBackendUsage(options) : null
-  if (options?.signal?.aborted) {
-    return abortedCodexRateLimitResult()
-  }
-  if (wslBackendResult?.status === 'ok') {
-    return wslBackendResult
-  }
-
-  // The pending check reads state.sqlite over UNC after the auth probe and HTTP read.
-  const homeRefusal =
-    isWslHome && options?.codexHomePath ? await stoppedWslHomeRefusal(options.codexHomePath) : null
-  if (options?.signal?.aborted) {
-    return abortedCodexRateLimitResult()
-  }
-  if (homeRefusal) {
-    return wslBackendResult ?? homeRefusal
-  }
   if (options?.codexHomePath && isCodexStateDbBackfillPending(options.codexHomePath)) {
     void startCodexStateDbBackfillRecoveryInBackground(options.codexHomePath)
-    // HTTP usage never opens the state DB, so it cannot contend with the backfill (#15741).
-    const backendResult = isWslHome ? wslBackendResult : await fetchBackendUsage(options)
-    if (options?.signal?.aborted) {
-      return abortedCodexRateLimitResult()
-    }
-    if (backendResult) {
-      return backendResult
-    }
     return codexUnavailable(
       hasCodexStateDbBackfillRecoveryGivenUp(options.codexHomePath)
         ? `Codex could not rebuild its session index in ${options.codexHomePath}; restart Orca to retry (a codex wrapper that sets CODEX_HOME can cause this)`
@@ -266,43 +207,24 @@ async function readCodexRateLimits(
     )
   }
 
-  let rpcFailure: ProviderRateLimits
   try {
-    const rpcResult = await withCodexHomeProcessLock(
+    const result = await withCodexHomeProcessLock(
       resolveCodexHomeProcessLockKey(options?.codexHomePath),
       () => fetchViaRpc(options)
     )
     if (options?.signal?.aborted) {
       return abortedCodexRateLimitResult()
     }
-    if (rpcResult.status === 'ok' || rpcResult.status === 'unavailable') {
-      if (rpcResult.status === 'unavailable' && wslBackendResult) {
-        return wslBackendResult
+    if (isCodexApiKeyRateLimitError(result.error)) {
+      return {
+        ...result,
+        usageMetadata: { ...result.usageMetadata, failureKind: 'usage-unavailable' }
       }
-      const supplemented = await supplementBackendMetadata(rpcResult, options)
-      return options?.signal?.aborted ? abortedCodexRateLimitResult() : supplemented
     }
-    if (isCodexAuthError(rpcResult.error)) {
-      const rejection = await classifyCodexApiKeyUsageRejection(rpcResult, options)
-      if (options?.signal?.aborted) {
-        return abortedCodexRateLimitResult()
-      }
-      return rejection.usageMetadata?.failureKind === 'usage-unavailable'
-        ? rejection
-        : (wslBackendResult ?? rejection)
-    }
-    rpcFailure = rpcResult
+    return result
   } catch {
-    if (options?.signal?.aborted) {
-      return abortedCodexRateLimitResult()
-    }
-    rpcFailure = codexUnavailable('RPC failed', 'error')
+    return options?.signal?.aborted
+      ? abortedCodexRateLimitResult()
+      : codexUnavailable('RPC failed', 'error')
   }
-
-  // Interactive Codex keystrokes can accept startup dialogs, including updates; read HTTP usage instead (#17415).
-  const backendResult = isWslHome ? wslBackendResult : await fetchBackendUsage(options)
-  if (options?.signal?.aborted) {
-    return abortedCodexRateLimitResult()
-  }
-  return backendResult ?? rpcFailure
 }

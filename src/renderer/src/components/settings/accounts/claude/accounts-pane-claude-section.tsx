@@ -12,7 +12,6 @@ import { ButtonGroup } from '../../../ui/button-group'
 import { Label } from '../../../ui/label'
 import { ClaudeIcon } from '../../../status-bar/accounts/provider-icons'
 import { SearchableSetting } from '../../section-layout/SearchableSetting'
-import { ClaudeOAuthUsageSetting } from './claude-oauth-usage-setting'
 import { RunningSessionSwitchSetting } from '../running-session-switch-setting'
 import { claudeAccountSwitchCopy } from '@/lib/provider-accounts/account-switch-copy'
 import type { AccountsPaneSectionModel } from '../accounts-pane-types'
@@ -50,7 +49,6 @@ export function renderClaudeAccountsSection(
     claudeAccounts,
     claudeAction,
     isRemoteAccountScope,
-    recordFeatureInteraction,
     remoteAccountScopeNotice,
     runClaudeAccountAction,
     settings,
@@ -290,13 +288,6 @@ export function renderClaudeAccountsSection(
             />
           </div>
         </SearchableSetting>
-        {isRemoteAccountScope ? null : (
-          <ClaudeOAuthUsageSetting
-            settings={settings}
-            updateSettings={updateSettings}
-            recordFeatureInteraction={recordFeatureInteraction}
-          />
-        )}
         {isRemoteAccountScope ? null : (
           <RunningSessionSwitchSetting
             copy={claudeAccountSwitchCopy(t)}
