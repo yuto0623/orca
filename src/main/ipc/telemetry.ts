@@ -5,7 +5,12 @@ import { consumeConsentMutationToken } from '../telemetry/burst-cap'
 import type { BrowserExtensionsBannerAssignmentReply } from '../../shared/browser/extensions/browser-extensions-banner'
 import { isTrustedBrowserRenderer } from './browser/browser-renderer-trust'
 import { hasTrackedAgentDashboardActiveToday } from '../telemetry/agent-dashboard-active-days'
-import { persistBannerAcknowledgeWithoutEmitting, setOptIn, track } from '../telemetry/client'
+import {
+  isTelemetryBuiltIn,
+  persistBannerAcknowledgeWithoutEmitting,
+  setOptIn,
+  track
+} from '../telemetry/client'
 import { getCohortAtEmit } from '../telemetry/cohort-classifier'
 import { getOnboardingCohortAtEmit } from '../telemetry/onboarding-cohort-classifier'
 import { resolveConsent, type ConsentState } from '../telemetry/consent'
@@ -126,7 +131,7 @@ export function registerTelemetryHandlers(store: Store): void {
   })
 
   ipcMain.handle('telemetry:setOptIn', (_event, optedIn: unknown): Promise<void> | void => {
-    if (typeof optedIn !== 'boolean') {
+    if (!isTelemetryBuiltIn() || typeof optedIn !== 'boolean') {
       return
     }
     // Do not consume limited mutation tokens when no store can accept the write.
@@ -148,6 +153,9 @@ export function registerTelemetryHandlers(store: Store): void {
 
   // Privacy UI cannot directly read main's environment-based telemetry blocks.
   ipcMain.handle('telemetry:getConsentState', (): ConsentState => {
+    if (!isTelemetryBuiltIn()) {
+      return { effective: 'disabled', reason: 'build_disabled' }
+    }
     if (!storeRef) {
       // Missing settings cannot establish enabled consent.
       return { effective: 'pending_banner' }
@@ -157,7 +165,7 @@ export function registerTelemetryHandlers(store: Store): void {
 
   ipcMain.handle('telemetry:acknowledgeBanner', (_event): Promise<void> | void => {
     // Silent banner acknowledgement must not emit telemetry_opted_in.
-    if (!storeRef) {
+    if (!isTelemetryBuiltIn() || !storeRef) {
       return
     }
     // Only a pending existing-user notice may silently opt in; resolved consent is immutable here.

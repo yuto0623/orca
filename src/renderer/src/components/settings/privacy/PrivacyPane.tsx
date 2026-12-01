@@ -75,10 +75,11 @@ export function PrivacyPane({ settings }: PrivacyPaneProps): React.JSX.Element {
   }, [settings.telemetry?.optedIn])
 
   const blocked = computeBlockedReason(consent)
-  const toggleChecked = settings.telemetry?.optedIn === true
+  const buildDisabled = consent?.effective === 'disabled' && consent.reason === 'build_disabled'
+  const toggleChecked = !buildDisabled && settings.telemetry?.optedIn === true
 
   const handleToggle = async (): Promise<void> => {
-    if (blocked || inFlight) {
+    if (buildDisabled || blocked || inFlight) {
       return
     }
     setInFlight(true)
@@ -127,7 +128,7 @@ export function PrivacyPane({ settings }: PrivacyPaneProps): React.JSX.Element {
             'Share anonymous usage data'
           )}
           aria-describedby={blocked ? PRIVACY_PANE_BLOCKED_HELPER_ID : undefined}
-          disabled={blocked !== null || inFlight}
+          disabled={consent === null || buildDisabled || blocked !== null || inFlight}
           onCheckedChange={() => void handleToggle()}
         />
       </div>

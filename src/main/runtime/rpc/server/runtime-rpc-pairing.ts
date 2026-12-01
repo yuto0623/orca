@@ -222,6 +222,9 @@ export class RuntimeRpcPairing extends RuntimeRpcNetworkExposure {
         webClientUrl: string | null
         offerExpiresAt: number | null
       } {
+    if (!this.enableWebSocket || (!this.allowMobilePairing && args.scope === 'mobile')) {
+      return pairingUnavailable('websocket_unavailable', 'Remote access is disabled in this build.')
+    }
     if (this.pairingInitializationFailure) {
       return this.pairingInitializationFailure
     }

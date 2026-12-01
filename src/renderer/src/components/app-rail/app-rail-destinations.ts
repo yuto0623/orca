@@ -9,6 +9,7 @@ import {
 import { navigateFromRail } from './app-rail-navigation'
 import { shouldShowPluginsRailPage } from './plugins-rail-page-visibility'
 import { APP_RAIL_DESTINATION_IDS, type AppRailDestinationId } from './app-rail-layout'
+import { ALLOW_DESKTOP_PAIRING } from '../../../../shared/settings/company-build-policy'
 
 export { APP_RAIL_DESTINATION_IDS, type AppRailDestinationId } from './app-rail-layout'
 
@@ -22,7 +23,7 @@ const DESTINATION_VISIBLE: Record<
   artifacts: shouldShowArtifactsButton,
   skills: shouldShowSkillsButton,
   plugins: shouldShowPluginsRailPage,
-  mobile: shouldShowMobileButton
+  mobile: (settings) => ALLOW_DESKTOP_PAIRING && shouldShowMobileButton(settings)
 }
 
 // The settings Settings' "Show … button" switches write, so Customize persists through the same path.

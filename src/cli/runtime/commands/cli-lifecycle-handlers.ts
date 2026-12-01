@@ -13,6 +13,7 @@ import { getServeSuperviseValidationError } from '../serve/supervision/serve-sup
 import { getOptionalServePort } from './serve-port-flag'
 import { resolveLaunchUserDataPath } from '../profile/launch-user-data-path'
 import { getServeOptionValidationError } from '../../../shared/remote-runtime/serve-supervisor/serve-option-validation'
+import { ALLOW_DESKTOP_PAIRING } from '../../../shared/settings/company-build-policy'
 
 function envRecord(): Record<string, string> {
   // Inherited ELECTRON_RUN_AS_NODE would force nested Electron children into plain Node mode.
@@ -108,6 +109,9 @@ export const CORE_HANDLERS: Record<string, CommandHandler> = {
       printOrcadStaleLockReclaimResult(result, json)
       process.exitCode = result.exitCode
       return
+    }
+    if (!ALLOW_DESKTOP_PAIRING) {
+      throw new RuntimeClientError('invalid_argument', 'Remote access is disabled in this build.')
     }
     const projectRootValue = flags.get('project-root')
     const projectRoot = typeof projectRootValue === 'string' ? projectRootValue : null

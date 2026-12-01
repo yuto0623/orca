@@ -1,5 +1,6 @@
 import { ArrowRight, Files } from 'lucide-react'
 import type { GlobalSettings } from '../../../../../shared/settings/global-settings-types'
+import { ALLOW_PUBLIC_ARTIFACT_LINKS } from '../../../../../shared/settings/company-build-policy'
 import { Button } from '@/components/ui/button'
 import { SettingsSwitchRow } from '../form-controls/SettingsFormControls'
 import { SettingsGroup } from '../section-layout/SettingsGroup'
@@ -27,7 +28,8 @@ export function ArtifactsSettingsPane({
   // Only the desktop host can grant sharing; web clients mirror it because settings.update excludes this capability.
   const isWebClient = isWebClientLocation()
   const teamBlocked = useOrcaTeamFeatureBlocked(ORCA_CLOUD_TEAM_POLICY_FLAGS.artifactSharing)
-  const sharingEnabled = !teamBlocked && settings.artifactSharingEnabled === true
+  const sharingEnabled =
+    ALLOW_PUBLIC_ARTIFACT_LINKS && !teamBlocked && settings.artifactSharingEnabled === true
 
   useOrcaProfileAuthStatusRefresh()
 
@@ -81,28 +83,33 @@ export function ArtifactsSettingsPane({
   return (
     <div className="space-y-8">
       <SettingsGroup>
-        <SettingsSwitchRow
-          label={t(
-            'auto.components.settings.artifacts.allowPublishing',
-            'Allow publishing public artifact links'
-          )}
-          description={
-            teamBlocked
-              ? t('settings.artifacts.teamDisabled', 'Artifact sharing is turned off by your team.')
-              : isWebClient
+        {ALLOW_PUBLIC_ARTIFACT_LINKS ? (
+          <SettingsSwitchRow
+            label={t(
+              'auto.components.settings.artifacts.allowPublishing',
+              'Allow publishing public artifact links'
+            )}
+            description={
+              teamBlocked
                 ? t(
-                    'auto.components.settings.artifacts.allowPublishingWebDescription',
-                    'Desktop only. Open Settings → Artifacts on the host device to change this setting.'
+                    'settings.artifacts.teamDisabled',
+                    'Artifact sharing is turned off by your team.'
                   )
-                : t(
-                    'auto.components.settings.artifacts.allowPublishingDescription',
-                    'Publish HTML and Markdown files as links anyone with the URL can open. Existing links remain until you delete them from Artifacts.'
-                  )
-          }
-          checked={sharingEnabled}
-          disabled={isWebClient || teamBlocked}
-          onChange={() => void updateSettings({ artifactSharingEnabled: !sharingEnabled })}
-        />
+                : isWebClient
+                  ? t(
+                      'auto.components.settings.artifacts.allowPublishingWebDescription',
+                      'Desktop only. Open Settings → Artifacts on the host device to change this setting.'
+                    )
+                  : t(
+                      'auto.components.settings.artifacts.allowPublishingDescription',
+                      'Publish HTML and Markdown files as links anyone with the URL can open. Existing links remain until you delete them from Artifacts.'
+                    )
+            }
+            checked={sharingEnabled}
+            disabled={isWebClient || teamBlocked}
+            onChange={() => void updateSettings({ artifactSharingEnabled: !sharingEnabled })}
+          />
+        ) : null}
         <SettingsSwitchRow
           label={t('auto.components.settings.artifacts.09f41ce46c', 'Show artifacts button')}
           description={t(
@@ -114,7 +121,7 @@ export function ArtifactsSettingsPane({
             void updateSettings({ showArtifactsButton: !settings.showArtifactsButton })
           }
         />
-        {!signedIn && !teamBlocked ? (
+        {ALLOW_PUBLIC_ARTIFACT_LINKS && !signedIn && !teamBlocked ? (
           <section data-settings-row="" className="flex flex-wrap items-center gap-4 py-3">
             <div className="min-w-0 flex-1 space-y-1">
               <h3 className="text-sm font-medium">
@@ -139,7 +146,7 @@ export function ArtifactsSettingsPane({
       <SettingsGroup
         title={t('auto.components.settings.artifacts.howToTitle', 'How to use Artifacts')}
         description={
-          teamBlocked
+          !ALLOW_PUBLIC_ARTIFACT_LINKS || teamBlocked
             ? undefined
             : sharingEnabled
               ? t(
@@ -154,7 +161,7 @@ export function ArtifactsSettingsPane({
         bodyClassName="py-4"
       >
         <div className="space-y-4">
-          {!teamBlocked && (
+          {ALLOW_PUBLIC_ARTIFACT_LINKS && !teamBlocked && (
             <ol className="space-y-3">
               {howToSteps.map((step, index) => (
                 <li key={step.key} className="flex items-start gap-3">

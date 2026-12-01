@@ -16,3 +16,7 @@ If the fast-forward fails, inspect the differences in `main` before updating it.
 When upstream changes usage tracking, verify that Claude usage comes from the Claude Code status line and Codex usage comes from the App Server RPC. Check startup, manual refresh, WSL, and inactive account previews for new direct calls. If Codex App Server fails, the latest usage is unavailable until a later refresh succeeds.
 
 This fork changes usage reads. Redeeming a Codex reset credit remains a separate action that sends a direct request to ChatGPT.
+
+The company build blocks publishing and updating public artifact links, accepting remote desktop connections, mobile pairing, in-app updates, and product telemetry. Existing artifact links can still be removed from Artifacts. Plugins and MCP servers remain available.
+
+Build the Windows installer from `work` with `pnpm run build:win --publish never`. Install `dist/orca-windows-setup.exe` manually to update.

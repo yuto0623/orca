@@ -21,10 +21,21 @@ import { isWebClientLocation } from '@/app-shell/platform/web-client-location'
 import { formatUpdateDelayDate } from './update-delay-copy'
 import { useNow } from '@/lib/window-activity/use-now'
 import { isDelayedUpdatePending } from '../../../../../shared/updater/update-delay'
+import { ENABLE_DESKTOP_UPDATER } from '../../../../../shared/settings/company-build-policy'
 import { getReleaseNotesUrlForVersion } from '../../../../../shared/updater/release-channel'
 import { openAppHttpLinkFromAnchor } from '@/lib/browser/navigation/app-http-link-open'
 
 export function GeneralUpdateSettingsSection({
+  children
+}: { children?: React.ReactNode } = {}): React.JSX.Element {
+  return ENABLE_DESKTOP_UPDATER ? (
+    <GeneralUpdateControls>{children}</GeneralUpdateControls>
+  ) : (
+    <SettingsGroup>{children}</SettingsGroup>
+  )
+}
+
+function GeneralUpdateControls({
   children
 }: { children?: React.ReactNode } = {}): React.JSX.Element {
   const t = useTranslate()

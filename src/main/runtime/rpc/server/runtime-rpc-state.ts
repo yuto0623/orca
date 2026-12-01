@@ -63,6 +63,7 @@ export class RuntimeRpcState {
   protected readonly pid: number
   protected readonly platform: NodeJS.Platform
   protected readonly enableWebSocket: boolean
+  protected readonly allowMobilePairing: boolean
   protected readonly wsPort: number
   protected readonly preferPinnedWsPort: boolean
   protected readonly requirePinnedWsPort: boolean
@@ -142,6 +143,7 @@ export class RuntimeRpcState {
     pid = process.pid,
     platform = process.platform,
     enableWebSocket = false,
+    allowMobilePairing = true,
     wsPort = DEFAULT_WS_PORT,
     preferPinnedWsPort = false,
     requirePinnedWsPort = false,
@@ -169,6 +171,7 @@ export class RuntimeRpcState {
     this.pid = pid
     this.platform = platform
     this.enableWebSocket = enableWebSocket
+    this.allowMobilePairing = allowMobilePairing
     this.wsPort = wsPort
     this.preferPinnedWsPort = preferPinnedWsPort
     this.requirePinnedWsPort = requirePinnedWsPort

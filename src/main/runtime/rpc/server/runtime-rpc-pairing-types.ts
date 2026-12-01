@@ -35,6 +35,7 @@ export type OrcaRuntimeRpcServerOptions = {
   pid?: number
   platform?: NodeJS.Platform
   enableWebSocket?: boolean
+  allowMobilePairing?: boolean
   wsPort?: number
   // Explicit serve pins precede persisted fallback ports (#8535).
   preferPinnedWsPort?: boolean

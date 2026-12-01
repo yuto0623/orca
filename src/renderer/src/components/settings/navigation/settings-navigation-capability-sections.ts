@@ -1,4 +1,5 @@
 import { LinearIcon } from '@/components/icons/LinearIcon'
+import { ALLOW_DESKTOP_PAIRING } from '../../../../../shared/settings/company-build-policy'
 import { getAccountsPaneSearchEntries } from '@/components/settings/accounts/accounts-search'
 import { getAgentsPaneSearchEntries } from '@/components/settings/agents/agents-search'
 import { getComputerUsePaneSearchEntries } from '@/components/settings/computer-use/computer-use-search'
@@ -226,7 +227,7 @@ export function buildSetupSettingsSections(
       searchEntries: getIntegrationsPaneSearchEntries(),
       group: 'setup'
     },
-    ...(showDesktopOnlySettings
+    ...(ALLOW_DESKTOP_PAIRING && showDesktopOnlySettings
       ? [
           {
             id: 'mobile',

@@ -55,6 +55,7 @@ export type AuthenticatedMobileSocket = {
 type MobileSocketWiringOptions = {
   deviceRegistry: DeviceRegistry
   e2eeKeypair: E2EEKeypair
+  allowMobilePairing?: boolean
   onText: (
     socket: AuthenticatedMobileSocket,
     plaintext: string,
@@ -77,13 +78,6 @@ function toAuthenticatedDevice(device: DeviceEntry): E2EEAuthenticatedDevice {
 
 export class MobileSocketWiring {
   private closedWith: { code: number; reason: string } | null = null
-  private readonly deviceRegistry: DeviceRegistry
-  private readonly e2eeKeypair: E2EEKeypair
-  private readonly onText: MobileSocketWiringOptions['onText']
-  private readonly onBinary: MobileSocketWiringOptions['onBinary']
-  private readonly onClose: MobileSocketWiringOptions['onClose']
-  private readonly onReady: MobileSocketWiringOptions['onReady']
-  private readonly onUnpairedDeviceAuthFailure: MobileSocketWiringOptions['onUnpairedDeviceAuthFailure']
   private readonly ephemeralSweep: ReturnType<typeof setInterval>
   private readonly channels = new Map<WebSocket, E2EEChannel>()
   private readonly connectionIds = new Map<WebSocket, string>()
@@ -91,14 +85,7 @@ export class MobileSocketWiring {
   private readonly transports = new Set<MobileSocketTransport>()
   private readonly outboundMemoryBudget = createMobileE2EEOutboundMemoryBudget()
 
-  constructor(options: MobileSocketWiringOptions) {
-    this.deviceRegistry = options.deviceRegistry
-    this.e2eeKeypair = options.e2eeKeypair
-    this.onText = options.onText
-    this.onBinary = options.onBinary
-    this.onClose = options.onClose
-    this.onReady = options.onReady
-    this.onUnpairedDeviceAuthFailure = options.onUnpairedDeviceAuthFailure
+  constructor(private readonly options: MobileSocketWiringOptions) {
     this.ephemeralSweep = setInterval(
       () => this.sweepIdleEphemeralDevices(Date.now()),
       EPHEMERAL_DEVICE_SWEEP_INTERVAL_MS
@@ -115,7 +102,7 @@ export class MobileSocketWiring {
   sweepIdleEphemeralDevices(now: number): string[] {
     let removed: string[] = []
     try {
-      removed = this.deviceRegistry.pruneIdleEphemeralDevices(now, (deviceId) =>
+      removed = this.options.deviceRegistry.pruneIdleEphemeralDevices(now, (deviceId) =>
         this.hasAuthenticatedSocket(deviceId)
       )
     } catch (error) {
@@ -205,7 +192,7 @@ export class MobileSocketWiring {
       return
     }
     const socket = this.authenticatedSockets.get(ws)
-    if (socket && !this.deviceRegistry.resolveAuthenticatedPrincipal(socket.device)) {
+    if (socket && !this.options.deviceRegistry.resolveAuthenticatedPrincipal(socket.device)) {
       ws.close(4001, 'Unauthorized')
       this.handleClose(ws)
       return
@@ -215,7 +202,7 @@ export class MobileSocketWiring {
       const connectionId = randomBytes(8).toString('hex')
       this.connectionIds.set(ws, connectionId)
       channel = new E2EEChannel(ws, {
-        serverSecretKey: this.e2eeKeypair.secretKey,
+        serverSecretKey: this.options.e2eeKeypair.secretKey,
         transportContext:
           metadata.transport === 'relay'
             ? { transport: 'relay', relayHostId: metadata.relayHostId }
@@ -223,8 +210,8 @@ export class MobileSocketWiring {
         requireV2: metadata.transport === 'relay',
         outboundMemoryBudget: this.outboundMemoryBudget,
         resolveAuthenticatedDevice: (token) => {
-          const device = this.deviceRegistry.validateToken(token)
-          if (!device) {
+          const device = this.options.deviceRegistry.validateToken(token)
+          if (!device || (this.options.allowMobilePairing === false && device.scope === 'mobile')) {
             return null
           }
           // Outer relay authorization cannot choose Orca identity; E2EE resolves the device before readiness.
@@ -234,9 +221,12 @@ export class MobileSocketWiring {
           return toAuthenticatedDevice(device)
         },
         resolveAuthenticatedDeviceKey: (deviceId) => {
-          const lookup = this.deviceRegistry.lookupDeviceKey(deviceId)
+          const lookup = this.options.deviceRegistry.lookupDeviceKey(deviceId)
           if (lookup.kind !== 'found') {
             return lookup
+          }
+          if (this.options.allowMobilePairing === false && lookup.device.scope === 'mobile') {
+            return { kind: 'refused' }
           }
           // Enforce token auth's Relay binding; forks inherit it. Never answer unknown for an existing device or the client deletes its key.
           if (
@@ -271,15 +261,15 @@ export class MobileSocketWiring {
           this.authenticatedSockets.set(ws, socket)
           transport.setClientId(ws, device.deviceId)
           // Do not delay e2ee_authenticated for the secure-file rewrite.
-          this.deviceRegistry.updateLastSeenDeferred(
+          this.options.deviceRegistry.updateLastSeenDeferred(
             device.deviceId,
             metadata.transport === 'direct' ? metadata.sourceClass : undefined,
             channel.transcriptHashB64 ? 'v2' : 'legacy'
           )
           if (device.deviceToken === undefined) {
-            this.deviceRegistry.retireForkedTicket(device.deviceId)
+            this.options.deviceRegistry.retireForkedTicket(device.deviceId)
           }
-          this.onReady?.(socket)
+          this.options.onReady?.(socket)
         },
         onError: (code, reason) => {
           const reportUnpairedDevice = code === 4001 && reason === 'Unauthorized'
@@ -288,7 +278,7 @@ export class MobileSocketWiring {
           ws.close(code, reason)
           if (reportUnpairedDevice) {
             try {
-              this.onUnpairedDeviceAuthFailure?.(metadata)
+              this.options.onUnpairedDeviceAuthFailure?.(metadata)
             } catch (error) {
               // Renderer delivery can throw during teardown; auth cleanup must still win.
               console.error('[mobile] Failed to report unpaired-device auth failure:', error)
@@ -299,13 +289,13 @@ export class MobileSocketWiring {
       channel.onMessage((plaintext, reply, sendBinary) => {
         const socket = this.authenticatedSockets.get(ws)
         if (socket) {
-          this.onText(socket, plaintext, reply, sendBinary)
+          this.options.onText(socket, plaintext, reply, sendBinary)
         }
       })
       channel.onBinaryMessage((bytes) => {
         const socket = this.authenticatedSockets.get(ws)
         if (socket) {
-          this.onBinary(socket, bytes)
+          this.options.onBinary(socket, bytes)
         }
       })
       this.channels.set(ws, channel)
@@ -326,8 +316,8 @@ export class MobileSocketWiring {
       )
     // Session-only idle time starts at disconnect, not connection.
     if (socket && !hasOtherConnections && socket.device.deviceToken === undefined) {
-      this.deviceRegistry.updateLastSeenDeferred(socket.device.deviceId)
+      this.options.deviceRegistry.updateLastSeenDeferred(socket.device.deviceId)
     }
-    this.onClose(socket, hasOtherConnections)
+    this.options.onClose(socket, hasOtherConnections)
   }
 }

@@ -3,6 +3,7 @@ import { legacyChatPermissionWrite } from './legacy-chat-permission-write'
 import { stampDefaultOnMigrationGuards } from './default-on-migration-guards'
 import { normalizeNativeChatAppearanceSettings } from '../../../shared/native-chat/settings/native-chat-appearance-settings'
 import type { GlobalSettings } from '../../../shared/settings/global-settings-types'
+import { ALLOW_PUBLIC_ARTIFACT_LINKS } from '../../../shared/settings/company-build-policy'
 import { normalizeDisabledTuiAgents } from '../../../shared/agent-launch/catalog/tui-agent-selection'
 import {
   normalizeAgentDefaultSurface,
@@ -84,7 +85,8 @@ export function updateSettings(
     sanitizedUpdates.linuxTilingWindowMode = updates.linuxTilingWindowMode === true
   }
   if ('artifactSharingEnabled' in updates) {
-    sanitizedUpdates.artifactSharingEnabled = updates.artifactSharingEnabled === true
+    sanitizedUpdates.artifactSharingEnabled =
+      ALLOW_PUBLIC_ARTIFACT_LINKS && updates.artifactSharingEnabled === true
   }
   if ('agentSkillSharingEnabled' in updates) {
     sanitizedUpdates.agentSkillSharingEnabled = updates.agentSkillSharingEnabled === true

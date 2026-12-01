@@ -268,9 +268,10 @@ export class RuntimeRpcLifecycle extends RuntimeRpcWebSocketDispatch {
       onTrigger: () => this.onUnpairedDeviceAuthFailure?.()
     })
     const connectionLog = this.startClientConnectionLog()
-    const mobileSocketWiring = new MobileSocketWiring({
+    this.mobileSocketWiring = new MobileSocketWiring({
       deviceRegistry,
       e2eeKeypair,
+      allowMobilePairing: this.allowMobilePairing,
       onText: (socket, plaintext, reply, sendBinary) => {
         void this.trackSocketRequest(socket, plaintext, reply, () =>
           this.handleWebSocketMessage(
@@ -332,7 +333,6 @@ export class RuntimeRpcLifecycle extends RuntimeRpcWebSocketDispatch {
         }
       }
     })
-    this.mobileSocketWiring = mobileSocketWiring
-    return mobileSocketWiring
+    return this.mobileSocketWiring
   }
 }

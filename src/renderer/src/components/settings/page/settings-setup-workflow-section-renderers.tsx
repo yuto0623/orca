@@ -1,4 +1,5 @@
 import { useAppStore } from '@/store'
+import { ALLOW_DESKTOP_PAIRING } from '../../../../../shared/settings/company-build-policy'
 import { SharedLinksSettingsPane } from '../bots/SharedLinksSettingsPane'
 import { SessionHistorySettingsPane } from '../session-history/SessionHistorySettingsPane'
 import { ArtifactsSettingsPane } from '../artifacts/ArtifactsSettingsPane'
@@ -151,7 +152,7 @@ export function renderMobileSettingsSection(
   t: Translate = translate
 ): React.JSX.Element | null {
   const { model, navigation, view } = context
-  return model.showDesktopOnlySettings ? (
+  return ALLOW_DESKTOP_PAIRING && model.showDesktopOnlySettings ? (
     <SettingsSection
       id="mobile"
       title={t('auto.components.settings.Settings.c40dadaac8', 'Mobile')}

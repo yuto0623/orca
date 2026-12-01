@@ -5,6 +5,7 @@ import { getTrustedUIRendererWindow } from '../../ipc/ui'
 import type { NativeSettingsProjection } from '../../core-desktop/native-settings-projection'
 import { logStartupMilestone } from '../../startup/diagnostics/startup-diagnostics'
 import { normalizeUpdateDelayDays } from '../../../shared/updater/update-delay'
+import { ENABLE_DESKTOP_UPDATER } from '../../../shared/settings/company-build-policy'
 import { isReleaseChannel } from '../../../shared/updater/release-channel'
 import {
   getActiveTeamCapabilities,
@@ -137,6 +138,9 @@ async function setupAutoUpdaterWithAppProxy(
   nativeSettings: NativeSettingsProjection,
   options?: UpdaterSetupHooks
 ): Promise<void> {
+  if (!ENABLE_DESKTOP_UPDATER) {
+    return
+  }
   const [
     updaterService,
     { applyProxyToElectronUpdaterSession },

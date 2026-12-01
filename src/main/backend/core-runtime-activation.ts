@@ -6,8 +6,10 @@ import { installHostDaemonProviderRelayRoute } from '../provider-relay/host-daem
 import { prepareWorktreeRemovalsForStore } from '../workspaces/removal/worktree-removal-records-load'
 import { worktreeRemovalLifetime } from '../workspaces/removal/worktree-removal-lifetime'
 import { getAppEnvironment } from '../../shared/app-lifecycle/app-environment'
+import { ALLOW_DESKTOP_PAIRING } from '../../shared/settings/company-build-policy'
 import {
   describeOrcadBindExposure,
+  ORCAD_LOOPBACK_BIND_HOST,
   resolveOrcadBindHost
 } from '../../shared/remote-runtime/orcad-lifecycle/orcad-bind-address'
 import {
@@ -275,7 +277,9 @@ export async function activateBackendRuntime(
 
   const connector = await installOrcadConnectorHost(runtime, profileStore, registerCleanup)
 
-  const bindHost = resolveOrcadBindHost(options.bind)
+  const bindHost = ALLOW_DESKTOP_PAIRING
+    ? resolveOrcadBindHost(options.bind)
+    : ORCAD_LOOPBACK_BIND_HOST
   bindOrcadStopTerminalAdmission(runtime.terminalUpdateAdmission)
   const rpc = createOrcadRuntimeRpcServer(runtime, runtimeUserDataPath, options, bindHost)
   pairedEnvironments.bindRpc(rpc)
@@ -286,8 +290,10 @@ export async function activateBackendRuntime(
   worktreeRemovalLifetime.resume(() => runtime.finishInterruptedWorktreeRemovals())
   startOrcadSchedulers(runtime, profileStore, usageClients, registerCleanup)
   connector.connect()
-  relay.start(rpc)
-  startOrcadDesktopPushService(runtime, rpc)
+  if (ALLOW_DESKTOP_PAIRING) {
+    relay.start(rpc)
+    startOrcadDesktopPushService(runtime, rpc)
+  }
   console.error(`[orcad] ${describeOrcadBindExposure(bindHost)}`)
 
   const readiness = await buildOrcadServeReadiness({

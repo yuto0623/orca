@@ -2,6 +2,7 @@ import { OrcaRuntimeRpcServer } from '../../runtime/rpc/server/runtime-rpc'
 import type { OrcaRuntimeService } from '../../runtime/orca-runtime'
 import type { OrcadOptions } from '../serve-startup/orcad-start-contract'
 import { resolveOrcadWebClientRoot } from '../serve-startup/orcad-command-arguments'
+import { ALLOW_DESKTOP_PAIRING } from '../../../shared/settings/company-build-policy'
 import {
   clearDesktopRuntimeFallbackPort,
   orcadWsPortOptions
@@ -18,6 +19,7 @@ export function createOrcadRuntimeRpcServer(
     runtime,
     userDataPath,
     enableWebSocket: true,
+    allowMobilePairing: ALLOW_DESKTOP_PAIRING,
     // Pin operator exposure across restarts; pairing must not silently widen a loopback bind.
     pinnedBindHost: bindHost,
     serveNetworkSources: {
@@ -25,7 +27,9 @@ export function createOrcadRuntimeRpcServer(
       refusePublic: options.refusePublic === true,
       pairingAddress: options.pairingAddress ?? null
     },
-    webClientRoot: resolveOrcadWebClientRoot(options.webClientRoot),
+    webClientRoot: ALLOW_DESKTOP_PAIRING
+      ? resolveOrcadWebClientRoot(options.webClientRoot)
+      : undefined,
     ...orcadWsPortOptions(options.port)
   })
 }

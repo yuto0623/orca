@@ -58,6 +58,9 @@ export class RuntimeRpcMobilePairing extends RuntimeRpcPairing {
     // 'as-bound': advertise only what the listener answers now and never widen it.
     exposure?: 'widen' | 'as-bound'
   }): Promise<MobilePairingOffer> {
+    if (!this.enableWebSocket || !this.allowMobilePairing) {
+      return pairingUnavailable('websocket_unavailable', 'Remote access is disabled in this build.')
+    }
     // Network pairing opts into LAN exposure: widen before advertising QR endpoints; failed widening stays unavailable on loopback (STA-2370).
     try {
       if (args.exposure !== 'as-bound') {
@@ -103,18 +106,12 @@ export class RuntimeRpcMobilePairing extends RuntimeRpcPairing {
       createdByDeviceId: args.createdByDeviceId,
       request
     }
-    void request.then(
-      () => {
-        if (this.mobileRelayPairingOfferInFlight?.request === request) {
-          this.mobileRelayPairingOfferInFlight = null
-        }
-      },
-      () => {
-        if (this.mobileRelayPairingOfferInFlight?.request === request) {
-          this.mobileRelayPairingOfferInFlight = null
-        }
+    const clearRequest = (): void => {
+      if (this.mobileRelayPairingOfferInFlight?.request === request) {
+        this.mobileRelayPairingOfferInFlight = null
       }
-    )
+    }
+    void request.then(clearRequest, clearRequest)
     return request
   }
 

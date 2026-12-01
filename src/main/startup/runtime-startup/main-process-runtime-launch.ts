@@ -1,5 +1,6 @@
 import { app, type BrowserWindow } from 'electron'
 import { findBundledWebClientRoot } from '../../../shared/web-client/bundled-web-client-root'
+import { ALLOW_DESKTOP_PAIRING } from '../../../shared/settings/company-build-policy'
 import {
   getCanonicalUserDataPath,
   migrateMobilePairingDataToCanonicalUserDataPath
@@ -42,7 +43,9 @@ function installRuntimeRpc(
   serveOptions: ServeOptions | null
 ): OrcaRuntimeRpcServer {
   // Migrate pairing credentials from late-resolved userData before switching to the canonical path.
-  migrateMobilePairingDataToCanonicalUserDataPath(app.getPath('userData'))
+  if (ALLOW_DESKTOP_PAIRING) {
+    migrateMobilePairingDataToCanonicalUserDataPath(app.getPath('userData'))
+  }
   // Use OS-assigned ports for concurrent E2E Electron instances to avoid EADDRINUSE.
   const isE2E = Boolean(process.env.ORCA_E2E_USER_DATA_DIR)
   const requestedE2EWsPort = process.env.ORCA_E2E_RUNTIME_WS_PORT
@@ -60,7 +63,7 @@ function installRuntimeRpc(
     runtime,
     // Pairing must use pre-setName canonical userData or restarts can lose devices.
     userDataPath: getCanonicalUserDataPath(),
-    enableWebSocket: true,
+    enableWebSocket: ALLOW_DESKTOP_PAIRING,
     // STA-2370: desktop stays loopback until pairing; serve explicitly opts into remote access and E2E needs harness-wide bind.
     exposeNetworkByDefault: Boolean(serveOptions) || isE2E,
     ...(pinnedBindHost !== undefined ? { pinnedBindHost } : {}),
@@ -83,11 +86,13 @@ function installRuntimeRpc(
           requirePinnedWsPort: true
         }
       : {}),
-    webClientRoot: findBundledWebClientRoot(app.getAppPath())
+    webClientRoot: ALLOW_DESKTOP_PAIRING ? findBundledWebClientRoot(app.getAppPath()) : undefined
   })
   state.core.runtimeRpc = runtimeRpc
   runtime.setAgentSenderPeerKey(() => runtimeRpc.getE2EEPublicKey())
-  runtimeRpc.setMobileDesktopRelayHosts(createRuntimeEnvironmentMobileRelayHosts())
+  if (ALLOW_DESKTOP_PAIRING) {
+    runtimeRpc.setMobileDesktopRelayHosts(createRuntimeEnvironmentMobileRelayHosts())
+  }
   registerLazyMobileHandlers(runtimeRpc, {
     getRelayStatus: getDesktopRelayStatus,
     consumePendingUnpairedDeviceAuthFailure: (webContentsId) => {
@@ -156,12 +161,16 @@ async function launchDesktopMode(
     })
   }
   // Register before proxy await so concurrent token mints wait rather than fail provider_missing; installer requests are already guarded.
-  startMainProcessRelayService(runtimeRpc)
+  if (ALLOW_DESKTOP_PAIRING) {
+    startMainProcessRelayService(runtimeRpc)
+  }
   connectMainProcessConnectorCloud()
   // Create the window before awaiting proxy readiness; the request guard already fences fetches.
   await state.initialProxyApplicationReady
   // Apply persisted proxy before the push gateway's first request.
-  startDesktopPushService(runtimeRpc)
+  if (ALLOW_DESKTOP_PAIRING) {
+    startDesktopPushService(runtimeRpc)
+  }
   // Request macOS notification permission after reveal or the maximized window can hide it.
   win.once('show', () => {
     // Await i18n so the one-time prompt is not stuck in the English fallback.
@@ -185,6 +194,11 @@ export async function initializeMainProcessRuntimeLaunch(
   }
   let serveOptions: ServeOptions | null = null
   if (state.isServeMode) {
+    if (!ALLOW_DESKTOP_PAIRING) {
+      console.error('Remote access is disabled in this build.')
+      app.exit(1)
+      return
+    }
     try {
       const { getServeOptions } = await import('../serve-launch/serve-options')
       serveOptions = getServeOptions(process.argv)

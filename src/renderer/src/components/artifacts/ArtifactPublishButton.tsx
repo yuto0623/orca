@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type RefObject } from 'react'
 import { ArrowRight, Loader2, Share2 } from 'lucide-react'
 import type { ArtifactWriteRequest } from '../../../../shared/artifacts/artifacts'
+import { ALLOW_PUBLIC_ARTIFACT_LINKS } from '../../../../shared/settings/company-build-policy'
 import { Button } from '@/components/ui/button'
 import { Popover, PopoverAnchor, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
@@ -20,17 +21,7 @@ type PublishedLinkLookup = {
   shareUrl: string | null
 }
 
-export function ArtifactPublishButton({
-  sourceKey,
-  createRequest,
-  className,
-  variant = 'ghost',
-  size = 'icon-sm',
-  disabled,
-  anchorRef,
-  open: controlledOpen,
-  onOpenChange
-}: {
+type ArtifactPublishButtonProps = {
   sourceKey: string
   createRequest: () => Promise<ArtifactWriteRequest>
   className?: string
@@ -45,7 +36,23 @@ export function ArtifactPublishButton({
       open: boolean
       onOpenChange: (open: boolean) => void
     }
-)): React.JSX.Element {
+)
+
+export function ArtifactPublishButton(props: ArtifactPublishButtonProps): React.JSX.Element | null {
+  return ALLOW_PUBLIC_ARTIFACT_LINKS ? <ArtifactPublishControl {...props} /> : null
+}
+
+function ArtifactPublishControl({
+  sourceKey,
+  createRequest,
+  className,
+  variant = 'ghost',
+  size = 'icon-sm',
+  disabled,
+  anchorRef,
+  open: controlledOpen,
+  onOpenChange
+}: ArtifactPublishButtonProps): React.JSX.Element {
   const t = useTranslate()
   const [ownOpen, setOwnOpen] = useState(false)
   const open = controlledOpen ?? ownOpen

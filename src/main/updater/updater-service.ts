@@ -15,6 +15,7 @@ import { UpdaterSetup, type UpdaterSetupOptions } from './lifecycle/updater-setu
 import type { UpdateInstallMode } from './lifecycle/updater-state'
 import { setDesktopReportUpdateStatus } from '../orca-profiles/cloud-auth/desktop-client-report'
 import { registerUpdaterService } from './updater-service-slot'
+import { ENABLE_DESKTOP_UPDATER } from '../../shared/settings/company-build-policy'
 
 const updater = new UpdaterSetup()
 setDesktopReportUpdateStatus(() => updater.getUpdateStatus())
@@ -24,7 +25,7 @@ registerUpdaterService({
   isNativeUpdateInstallUnderWay: () => updater.isNativeUpdateInstallUnderWay(),
   applyTeamPolicyBeforeQuit: () => updater.applyTeamPolicyBeforeQuit(),
   applyAutomaticUpdatesSetting: (enabled) => {
-    if (enabled === true) {
+    if (ENABLE_DESKTOP_UPDATER && enabled === true) {
       updater.applyAutomaticUpdatesSetting()
     }
   }
@@ -62,25 +63,33 @@ export function installRemoteServerUpdate(runtimeId: string): RemoteServerUpdate
 }
 
 export function checkForUpdates(): void {
-  updater.checkForUpdates()
+  if (ENABLE_DESKTOP_UPDATER) {
+    updater.checkForUpdates()
+  }
 }
 
 export function checkForUpdatesFromMenu(options?: UpdateCheckOptions): void {
-  updater.checkForUpdatesFromMenu(options)
+  if (ENABLE_DESKTOP_UPDATER) {
+    updater.checkForUpdatesFromMenu(options)
+  }
 }
 
 export function applyAutomaticUpdatesSetting(enabled: boolean | undefined): void {
-  if (enabled === true) {
+  if (ENABLE_DESKTOP_UPDATER && enabled === true) {
     updater.applyAutomaticUpdatesSetting()
   }
 }
 
 export function downloadUpdate(): void {
-  updater.downloadUpdate()
+  if (ENABLE_DESKTOP_UPDATER) {
+    updater.downloadUpdate()
+  }
 }
 
 export function quitAndInstall(): void {
-  updater.quitAndInstall('manual')
+  if (ENABLE_DESKTOP_UPDATER) {
+    updater.quitAndInstall('manual')
+  }
 }
 
 export function snoozeRequiredUpdate(): Promise<void> {
@@ -111,7 +120,7 @@ export async function listAvailableReleaseBuilds(
   channel: ReleaseChannel,
   options?: ReleaseBuildListOptions
 ): Promise<ReleaseBuild[]> {
-  return updater.listAvailableReleaseBuilds(channel, options)
+  return ENABLE_DESKTOP_UPDATER ? updater.listAvailableReleaseBuilds(channel, options) : []
 }
 
 export function dismissNudge(): void {
@@ -126,5 +135,7 @@ export function setupAutoUpdater(
   mainWindow: BrowserWindow | null,
   opts?: UpdaterSetupOptions
 ): void {
-  updater.setupAutoUpdater(mainWindow, opts)
+  if (ENABLE_DESKTOP_UPDATER) {
+    updater.setupAutoUpdater(mainWindow, opts)
+  }
 }

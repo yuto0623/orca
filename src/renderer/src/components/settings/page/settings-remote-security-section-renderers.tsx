@@ -9,6 +9,7 @@ import { SettingsSection } from '../section-layout/SettingsSection'
 import { translate } from '@/i18n/i18n'
 import type { Translate } from '@/i18n/use-translate'
 import type { SettingsRenderContext } from './settings-render-context'
+import { ALLOW_DESKTOP_PAIRING } from '../../../../../shared/settings/company-build-policy'
 
 export function renderServersSettingsSection(
   context: SettingsRenderContext,
@@ -37,7 +38,7 @@ export function renderServersSettingsSection(
           <RuntimeEnvironmentsPane
             settings={model.settings}
             setActiveRuntimeEnvironmentPreference={model.setActiveRuntimeEnvironmentPreference}
-            canGeneratePairingUrl={!model.isWebClient}
+            canGeneratePairingUrl={ALLOW_DESKTOP_PAIRING && !model.isWebClient}
             allowLocalRuntime={!model.isWebClient}
             addServerIntentSignal={model.remoteServerAddIntentSignal}
           />
