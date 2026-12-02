@@ -24,8 +24,8 @@ registerUpdaterService({
   isQuittingForUpdate: () => updater.isQuittingForUpdate(),
   isNativeUpdateInstallUnderWay: () => updater.isNativeUpdateInstallUnderWay(),
   applyTeamPolicyBeforeQuit: () => updater.applyTeamPolicyBeforeQuit(),
-  applyAutomaticUpdatesSetting: (enabled) => {
-    if (ENABLE_DESKTOP_UPDATER && enabled === true) {
+  applyAutomaticUpdatesSetting: () => {
+    if (ENABLE_DESKTOP_UPDATER) {
       updater.applyAutomaticUpdatesSetting()
     }
   }
@@ -74,8 +74,8 @@ export function checkForUpdatesFromMenu(options?: UpdateCheckOptions): void {
   }
 }
 
-export function applyAutomaticUpdatesSetting(enabled: boolean | undefined): void {
-  if (ENABLE_DESKTOP_UPDATER && enabled === true) {
+export function applyAutomaticUpdatesSetting(): void {
+  if (ENABLE_DESKTOP_UPDATER) {
     updater.applyAutomaticUpdatesSetting()
   }
 }
