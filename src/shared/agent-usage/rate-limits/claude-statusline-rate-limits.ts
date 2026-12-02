@@ -1,6 +1,7 @@
 // Claude >=2.1.80 supplies rate_limits via statusLine from API responses, avoiding usage-endpoint polling that 429s under Orca.
 
 export const CLAUDE_STATUSLINE_PATHNAME = '/statusline/claude'
+export const CLAUDE_STATUSLINE_STAMP_QUERY = 'stamp'
 
 // Statusline ticks ~3Hz; a 15s client floor bounds curl spawns while staying below the service’s 30s same-value dedupe window.
 export const CLAUDE_STATUSLINE_MIN_POST_INTERVAL_SECONDS = 15

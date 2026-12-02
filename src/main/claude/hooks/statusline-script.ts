@@ -3,15 +3,16 @@ import {
   buildPosixClaudeBackgroundJobGuardLines
 } from '../../agent-hooks/installation/scripts/claude-background-job-guard'
 import { posixCurlCommand } from '../../agent-hooks/installation/scripts/hook-post-command'
-import { WINDOWS_HOOK_STDIN_READER } from '../../agent-hooks/installation/scripts/hook-stdin-contract'
+import { WINDOWS_HOOK_STDIN_DRAIN_COMMAND } from '../../agent-hooks/installation/scripts/hook-stdin-contract'
 import {
   CLAUDE_STATUSLINE_MIN_POST_INTERVAL_SECONDS,
-  CLAUDE_STATUSLINE_PATHNAME
+  CLAUDE_STATUSLINE_PATHNAME,
+  CLAUDE_STATUSLINE_STAMP_QUERY
 } from '../../../shared/agent-usage/rate-limits/claude-statusline-rate-limits'
 import { wrapWindowsDirectCmdHookCommand } from '../../agent-hooks/installation/commands/windows-direct-cmd-hook-command'
 import { getManagedCommand } from './hook-settings'
 
-const STATUSLINE_CLEANUP_LABEL = 'orca_statusline_cleanup'
+const STATUSLINE_DRAIN_LABEL = 'orca_statusline_drain'
 const STATUSLINE_PROBE_LABEL = 'orca_statusline_probe'
 
 // PowerShell needs a bare safe path; unsafe paths keep runtime HOME to avoid per-tick PowerShell spawns.
@@ -34,10 +35,7 @@ export function getManagedStatusLineScript(target: 'local' | 'posix' = 'local'):
       // UUID suffixes and sanitized legacy delimiters keep filenames safe.
       'set "ORCA_STATUSLINE_PANE_ID=%ORCA_PANE_KEY:~-36%"',
       'set "ORCA_STATUSLINE_PANE_ID=%ORCA_STATUSLINE_PANE_ID::=_%"',
-      // Buffer before spawning curl; per-pane names avoid same-second %RANDOM% collisions.
-      'set "ORCA_STATUSLINE_PAYLOAD_FILE=%TEMP%\\orca-claude-statusline-%ORCA_STATUSLINE_PANE_ID%.tmp"',
-      `${WINDOWS_HOOK_STDIN_READER} >"%ORCA_STATUSLINE_PAYLOAD_FILE%" 2>nul`,
-      // Builtin throttling avoids findstr and curl spawns on streaming ticks.
+      // Only a parsed usage report stamps the pane, so early ticks without limits cannot throttle the first reading.
       'set "ORCA_STATUSLINE_STAMP_FILE=%TEMP%\\orca-claude-statusline-last-%ORCA_STATUSLINE_PANE_ID%.tmp"',
       'set "ORCA_STATUSLINE_NOW="',
       'set "ORCA_STATUSLINE_TIME=%TIME: =0%"',
@@ -48,24 +46,18 @@ export function getManagedStatusLineScript(target: 'local' | 'posix' = 'local'):
       'if defined ORCA_STATUSLINE_LAST for /f "delims=0123456789" %%d in ("%ORCA_STATUSLINE_LAST%") do set "ORCA_STATUSLINE_LAST="',
       'if defined ORCA_STATUSLINE_NOW if defined ORCA_STATUSLINE_LAST set /a "ORCA_STATUSLINE_ELAPSED=ORCA_STATUSLINE_NOW-ORCA_STATUSLINE_LAST" 2>nul',
       `if not defined ORCA_STATUSLINE_ELAPSED goto :${STATUSLINE_PROBE_LABEL}`,
-      `if %ORCA_STATUSLINE_ELAPSED% GEQ 0 if %ORCA_STATUSLINE_ELAPSED% LSS ${CLAUDE_STATUSLINE_MIN_POST_INTERVAL_SECONDS} goto :${STATUSLINE_CLEANUP_LABEL}`,
+      `if %ORCA_STATUSLINE_ELAPSED% GEQ 0 if %ORCA_STATUSLINE_ELAPSED% LSS ${CLAUDE_STATUSLINE_MIN_POST_INTERVAL_SECONDS} goto :${STATUSLINE_DRAIN_LABEL}`,
       `:${STATUSLINE_PROBE_LABEL}`,
-      // Non-subscriber payloads lack rate_limits; skip their endpoint lookup and curl spawn.
-      // Escaped quotes match the JSON key, avoiding false matches in paths.
-      '"%SystemRoot%\\System32\\findstr.exe" /c:\\"rate_limits\\" "%ORCA_STATUSLINE_PAYLOAD_FILE%" >nul 2>nul',
-      `if errorlevel 1 goto :${STATUSLINE_CLEANUP_LABEL}`,
       // Refresh stale endpoint coordinates after Orca restarts, falling back to PTY env.
       'if defined ORCA_AGENT_HOOK_ENDPOINT if exist "%ORCA_AGENT_HOOK_ENDPOINT%" call "%ORCA_AGENT_HOOK_ENDPOINT%" 2>nul',
-      `if "%ORCA_AGENT_HOOK_PORT%"=="" goto :${STATUSLINE_CLEANUP_LABEL}`,
-      `if "%ORCA_AGENT_HOOK_TOKEN%"=="" goto :${STATUSLINE_CLEANUP_LABEL}`,
-      // Stamp only eligible posts so skipped ticks never postpone the next post.
-      'if defined ORCA_STATUSLINE_NOW (>"%ORCA_STATUSLINE_STAMP_FILE%" echo %ORCA_STATUSLINE_NOW%)',
+      `if "%ORCA_AGENT_HOOK_PORT%"=="" goto :${STATUSLINE_DRAIN_LABEL}`,
+      `if "%ORCA_AGENT_HOOK_TOKEN%"=="" goto :${STATUSLINE_DRAIN_LABEL}`,
       // An always-defined field posts empty configDir when unset, rather than a literal %VAR%.
       'set "ORCA_STATUSLINE_CONFIG_DIR_FIELD=configDir="',
       'if defined CLAUDE_CONFIG_DIR set "ORCA_STATUSLINE_CONFIG_DIR_FIELD=configDir=%CLAUDE_CONFIG_DIR%"',
       [
-        '"%SystemRoot%\\System32\\curl.exe" -sS -X POST',
-        `"http://127.0.0.1:%ORCA_AGENT_HOOK_PORT%${CLAUDE_STATUSLINE_PATHNAME}"`,
+        '"%SystemRoot%\\System32\\curl.exe" -fsS -X POST',
+        `"http://127.0.0.1:%ORCA_AGENT_HOOK_PORT%${CLAUDE_STATUSLINE_PATHNAME}?${CLAUDE_STATUSLINE_STAMP_QUERY}=1"`,
         '--connect-timeout 0.5 --max-time 1.5',
         '-H "Content-Type: application/x-www-form-urlencoded"',
         '-H "X-Orca-Agent-Hook-Token: %ORCA_AGENT_HOOK_TOKEN%"',
@@ -73,11 +65,13 @@ export function getManagedStatusLineScript(target: 'local' | 'posix' = 'local'):
         '--data-urlencode "%ORCA_STATUSLINE_CONFIG_DIR_FIELD%"',
         '--data-urlencode "env=%ORCA_AGENT_HOOK_ENV%"',
         '--data-urlencode "version=%ORCA_AGENT_HOOK_VERSION%"',
-        '--data-urlencode "payload@%ORCA_STATUSLINE_PAYLOAD_FILE%"',
+        '--data-urlencode "payload@-"',
+        '--output "%ORCA_STATUSLINE_STAMP_FILE%"',
         '>nul 2>&1'
       ].join(' '),
-      `:${STATUSLINE_CLEANUP_LABEL}`,
-      'del "%ORCA_STATUSLINE_PAYLOAD_FILE%" >nul 2>nul',
+      'exit /b 0',
+      `:${STATUSLINE_DRAIN_LABEL}`,
+      WINDOWS_HOOK_STDIN_DRAIN_COMMAND,
       'exit /b 0',
       ''
     ].join('\r\n')

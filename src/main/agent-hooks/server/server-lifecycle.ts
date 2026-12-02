@@ -8,6 +8,7 @@ import { join } from 'node:path'
 
 import {
   CLAUDE_STATUSLINE_PATHNAME,
+  CLAUDE_STATUSLINE_STAMP_QUERY,
   readClaudeStatusLineForm,
   readClaudeStatusLineRateLimits
 } from '../../../shared/agent-usage/rate-limits/claude-statusline-rate-limits'
@@ -84,7 +85,7 @@ export abstract class AgentHookServerLifecycle extends AgentHookServerClaudeStat
         destroyedBySlowlorisCap = true
         req.destroy()
       })
-      const pathname = new URL(req.url ?? '/', 'http://127.0.0.1').pathname
+      const { pathname, searchParams } = new URL(req.url ?? '/', 'http://127.0.0.1')
       try {
         const body = await readRequestBody(req)
         if (!isCurrent()) {
@@ -135,6 +136,13 @@ export abstract class AgentHookServerLifecycle extends AgentHookServerClaudeStat
             const modelReport = readClaudeStatusLineModel(form)
             if (modelReport) {
               this.applyClaudeStatusLineModel(modelReport)
+            }
+            if (statusLineEvent && searchParams.get(CLAUDE_STATUSLINE_STAMP_QUERY) === '1') {
+              const now = new Date()
+              const seconds = now.getHours() * 3600 + now.getMinutes() * 60 + now.getSeconds()
+              res.writeHead(200, { 'content-type': 'text/plain' })
+              res.end(String(seconds))
+              return
             }
           }
           res.writeHead(204)
