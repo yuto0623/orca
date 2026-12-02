@@ -13,7 +13,7 @@ pnpm check:changed --base=upstream/main
 
 If the fast-forward fails, inspect the differences in `main` before updating it. Resolve merge conflicts on `work` and run the gate after the final edit. When sharing updates through a fork, verify its remote and account before pushing. Open an update pull request against `work` once it is tracked on the fork.
 
-When upstream changes usage tracking, verify that Claude usage comes from the Claude Code status line and Codex usage comes from the App Server RPC. Check startup, manual refresh, WSL, and inactive account previews for new direct calls. If Codex App Server fails, the latest usage is unavailable until a later refresh succeeds.
+When upstream changes usage tracking, verify that Claude usage comes from the Claude Code status line, or from one minimal headless Claude Code turn (`claude -p` on Haiku) when the user clicks refresh, and Codex usage comes from the App Server RPC. Check startup, manual refresh, WSL, and inactive account previews for new direct calls. If Codex App Server fails, the latest usage is unavailable until a later refresh succeeds.
 
 This fork changes usage reads. Redeeming a Codex reset credit remains a separate action that sends a direct request to ChatGPT.
 

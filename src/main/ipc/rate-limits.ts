@@ -17,7 +17,7 @@ export function registerRateLimitHandlers(
   ipc: IpcHandleRegistrar = ipcMain
 ): void {
   ipc.handle('rateLimits:get', () => rateLimits.getState())
-  ipc.handle('rateLimits:refresh', () => rateLimits.refresh())
+  ipc.handle('rateLimits:refresh', () => rateLimits.refresh({ userInitiated: true }))
   ipc.handle('rateLimits:refreshOnOwnerReturn', () => rateLimits.refreshOnOwnerReturn())
   ipc.handle('rateLimits:refreshCodexForTarget', (_event, target: RateLimitRuntimeTarget) =>
     rateLimits.refreshCodexForTarget(target)

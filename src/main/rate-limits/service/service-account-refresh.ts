@@ -16,10 +16,38 @@ import type {
 } from '../../../shared/agent-usage/rate-limits/rate-limit-types'
 
 export abstract class RateLimitServiceAccountRefresh extends RateLimitServiceInactiveAccounts {
-  async refresh(): Promise<RateLimitState> {
+  async refresh(options?: { userInitiated?: boolean }): Promise<RateLimitState> {
     // User refresh must bypass recent poll/focus throttles.
     await this.fetchAll({ force: true })
+    if (options?.userInitiated && !this.isClaudeOAuthUsageEnabled()) {
+      await this.probeClaudeCliUsage()
+    }
     return this.getState()
+  }
+
+  // Company fork: without the OAuth endpoint, only an explicit refresh spends one minimal CLI turn.
+  private async probeClaudeCliUsage(): Promise<void> {
+    const target = this.claudeFetchTarget
+    const generation = this.claudeFetchGeneration
+    const preparation = await this.claudeAuthPreparationResolver?.(target)
+    if (preparation?.runtime === 'wsl' || preparation?.usageError) {
+      return
+    }
+    this.rememberClaudeAuthSnapshot(preparation, generation, target)
+    const configDir = this.lastClaudeAuthSnapshot?.configDir
+    if (configDir === undefined) {
+      return
+    }
+    const { probeClaudeCliUsage } = await import('../providers/claude/claude-cli-usage-probe')
+    const event = await probeClaudeCliUsage({
+      authPreparation: preparation,
+      configDir,
+      networkProxySettings: this.networkProxySettingsResolver?.(),
+      signal: this.claudeUsageFetchSignal(new AbortController().signal)
+    }).catch(() => null)
+    if (event && generation === this.claudeFetchGeneration) {
+      this.ingestLiveClaudeRateLimits(event)
+    }
   }
 
   async refreshIfStale(): Promise<RateLimitState> {
