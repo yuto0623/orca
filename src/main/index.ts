@@ -1,4 +1,5 @@
 import { app, clipboard, dialog, type BrowserWindow } from 'electron'
+import { installCompanyGlobalFetchGuard } from '../shared/network/company-blocked-hosts'
 import { isRoutedOrcaDeepLink } from './startup/open-routing/orca-deep-link-url'
 import { createMacAppActivationHandler } from './window/activation/macos-app-activation'
 import {
@@ -69,6 +70,7 @@ installFatalSignalListenerGuard()
 // A dead terminal or full log volume must not turn a console line into a modal crash dialog.
 installStdioWriteErrorSink()
 installWorkerThreadDiagnostics()
+installCompanyGlobalFetchGuard()
 
 async function openMainWindow(options: MainWindowOpenOptions = {}): Promise<BrowserWindow> {
   return await openMainWindowController(options)

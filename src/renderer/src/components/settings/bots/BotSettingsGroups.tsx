@@ -27,6 +27,7 @@ import { useBotHostOrcaAccount } from '@/lib/bot-host-orca-account'
 import { botHostTarget } from '@/lib/bot-hosts'
 import { useAppStore } from '@/store'
 import type { Bot } from '../../../../../shared/bot-types'
+import { ALLOW_BOT_EXTERNAL_TOOLS } from '../../../../../shared/settings/company-build-policy'
 import type { ExecutionHostId } from '../../../../../shared/execution-host/execution-host'
 import { SettingsSubsectionHeader, SettingsSwitchRow } from '../form-controls/SettingsFormControls'
 import type { BotSettingsAccount, BotSettingsComputer } from './bot-settings-computers'
@@ -290,14 +291,16 @@ function LiveServerGroup({ computer }: { computer: BotSettingsComputer }): React
       <ComputerBots computer={computer} />
       <ComputerConnectors computer={computer} />
       <GoogleAccountSettings target={botHostTarget(computer.hostId)} />
-      <ComposioKeySection
-        computer={computer}
-        description={t(
-          'settings.bots.composioKeyOnHost',
-          'One key for every bot on {{host}}, for the apps you connect at Composio. Your app sign-ins are held by Composio.',
-          { host }
-        )}
-      />
+      {ALLOW_BOT_EXTERNAL_TOOLS ? (
+        <ComposioKeySection
+          computer={computer}
+          description={t(
+            'settings.bots.composioKeyOnHost',
+            'One key for every bot on {{host}}, for the apps you connect at Composio. Your app sign-ins are held by Composio.',
+            { host }
+          )}
+        />
+      ) : null}
     </SettingsGroup>
   )
 }
@@ -347,13 +350,15 @@ function LocalGroup({ computer }: { computer: BotSettingsComputer }): React.JSX.
       <ComputerBots computer={computer} />
       <ComputerConnectors computer={computer} />
       <GoogleAccountSettings target={botHostTarget(computer.hostId)} />
-      <ComposioKeySection
-        computer={computer}
-        description={t(
-          'settings.bots.composioKeyDescription',
-          'One key for every bot on this computer, for the apps you connect at Composio. Your app sign-ins are held by Composio.'
-        )}
-      />
+      {ALLOW_BOT_EXTERNAL_TOOLS ? (
+        <ComposioKeySection
+          computer={computer}
+          description={t(
+            'settings.bots.composioKeyDescription',
+            'One key for every bot on this computer, for the apps you connect at Composio. Your app sign-ins are held by Composio.'
+          )}
+        />
+      ) : null}
     </SettingsGroup>
   )
 }

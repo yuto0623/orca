@@ -1,5 +1,6 @@
 import type { Session } from 'electron'
 import type { NetworkProxySettings } from '../../shared/network/network-proxy'
+import { assertCompanyAllowedUrl } from '../../shared/network/company-blocked-hosts'
 
 /** Desktop uses Chromium session/proxy state and user agent; headless hosts use Node/environment defaults.
  * Callers must consume or cancel response bodies: unread undici bodies can crash the process. */
@@ -21,10 +22,29 @@ const nodeHttpClient: MainHttpClient = {
   proxySession: () => null
 }
 
-let current: MainHttpClient = nodeHttpClient
+function withCompanyBlockedHosts(client: MainHttpClient): MainHttpClient {
+  const { fetchThroughProxy } = client
+  return {
+    ...client,
+    fetch: async (url, init) => {
+      assertCompanyAllowedUrl(url)
+      return client.fetch(url, init)
+    },
+    ...(fetchThroughProxy
+      ? {
+          fetchThroughProxy: async (proxy, url, init) => {
+            assertCompanyAllowedUrl(url)
+            return fetchThroughProxy.call(client, proxy, url, init)
+          }
+        }
+      : {})
+  }
+}
+
+let current: MainHttpClient = withCompanyBlockedHosts(nodeHttpClient)
 
 export function setMainHttpClient(client: MainHttpClient | null): void {
-  current = client ?? nodeHttpClient
+  current = withCompanyBlockedHosts(client ?? nodeHttpClient)
 }
 
 export function getMainHttpClient(): MainHttpClient {

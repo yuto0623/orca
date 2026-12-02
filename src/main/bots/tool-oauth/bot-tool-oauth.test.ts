@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto'
+import { ALLOW_BOT_EXTERNAL_TOOLS } from '../../../shared/settings/company-build-policy'
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http'
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -196,7 +197,8 @@ async function signIn(): Promise<void> {
 
 const stored = () => readBotToolOAuth(key.folder, key.credentialId)
 
-describe('Orca signing in to a bot’s app', () => {
+// Company builds refuse bot tool sign-ins; see company-build-policy.ts.
+describe.skipIf(!ALLOW_BOT_EXTERNAL_TOOLS)('Orca signing in to a bot’s app', () => {
   it('registers as Orca and signs in with PKCE, the exact resource and offline access', async () => {
     const attempt = await beginBotToolSignIn(key, { redirectUri: REDIRECT })
 

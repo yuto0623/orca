@@ -7,6 +7,7 @@ import {
   getOrcaPushGatewayUrl,
   isOrcaCloudDevAuthEnabled
 } from './profile-cloud-auth-config'
+import { ALLOW_ORCA_CLOUD } from '../../../shared/settings/company-build-policy'
 
 const DEV_OVERRIDES = {
   ORCA_CLOUD_API_URL: 'http://127.0.0.1:8787',
@@ -15,28 +16,32 @@ const DEV_OVERRIDES = {
   ORCA_CLOUD_ALLOW_PLAINTEXT_SESSION: '1'
 }
 
+// Company builds never configure Orca Cloud; company-cloud-block.test.ts covers that.
 describe('Orca cloud auth config read from the installed app environment', () => {
   afterEach(() => installFakeAppEnvironment())
 
-  it('refuses dev auth, plaintext sessions and HTTP endpoints in a packaged host', () => {
-    installFakeAppEnvironment({ isPackaged: () => true })
+  it.skipIf(!ALLOW_ORCA_CLOUD)(
+    'refuses dev auth, plaintext sessions and HTTP endpoints in a packaged host',
+    () => {
+      installFakeAppEnvironment({ isPackaged: () => true })
 
-    expect(isOrcaCloudDevAuthEnabled(DEV_OVERRIDES)).toBe(false)
-    expect(allowsPlaintextOrcaCloudSession(DEV_OVERRIDES)).toBe(false)
-    expect(getOrcaCloudAuthConfig(DEV_OVERRIDES)).toEqual({
-      configured: false,
-      setupMessage: 'Orca Cloud sign-in is not configured for this build.'
-    })
-    expect(getOrcaPushGatewayUrl({ ORCA_PUSH_GATEWAY_URL: 'http://127.0.0.1:9000' })).toBe(
-      'https://push.onorca.dev'
-    )
-    expect(getOrcaCloudAuthConfig({})).toMatchObject({
-      configured: true,
-      config: { apiBaseUrl: 'https://login.onorca.dev', clientId: 'orca-desktop' }
-    })
-  })
+      expect(isOrcaCloudDevAuthEnabled(DEV_OVERRIDES)).toBe(false)
+      expect(allowsPlaintextOrcaCloudSession(DEV_OVERRIDES)).toBe(false)
+      expect(getOrcaCloudAuthConfig(DEV_OVERRIDES)).toEqual({
+        configured: false,
+        setupMessage: 'Orca Cloud sign-in is not configured for this build.'
+      })
+      expect(getOrcaPushGatewayUrl({ ORCA_PUSH_GATEWAY_URL: 'http://127.0.0.1:9000' })).toBe(
+        'https://push.onorca.dev'
+      )
+      expect(getOrcaCloudAuthConfig({})).toMatchObject({
+        configured: true,
+        config: { apiBaseUrl: 'https://login.onorca.dev', clientId: 'orca-desktop' }
+      })
+    }
+  )
 
-  it('allows the dev overrides in an unpackaged host', () => {
+  it.skipIf(!ALLOW_ORCA_CLOUD)('allows the dev overrides in an unpackaged host', () => {
     installFakeAppEnvironment({ isPackaged: () => false })
 
     expect(isOrcaCloudDevAuthEnabled(DEV_OVERRIDES)).toBe(true)

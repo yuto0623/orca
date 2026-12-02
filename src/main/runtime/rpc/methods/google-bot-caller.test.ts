@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
+import { ALLOW_BOT_EXTERNAL_TOOLS } from '../../../../shared/settings/company-build-policy'
 import { GOOGLE_OWNER_ONLY, hostGoogleBotState } from '../../../bots/bot-google-access'
 import { googleCallerAccount } from '../google-caller-api'
 import { GOOGLE_METHODS } from './google'
@@ -70,7 +71,8 @@ function call(
   return (method.handler as (params: unknown, ctx: unknown) => Promise<unknown>)(params, ctx)
 }
 
-describe('google methods from a bot run', () => {
+// Company builds refuse Google for every bot; see company-build-policy.ts.
+describe.skipIf(!ALLOW_BOT_EXTERNAL_TOOLS)('google methods from a bot run', () => {
   it('lets a bot with Google on set the default account, and refuses one with Google off', async () => {
     await expect(
       call('google.default.set', { botToken: BOT_TOKEN, account: 'me@example.com' }, true)

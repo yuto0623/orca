@@ -11,6 +11,7 @@ import { botToolCredentialsTransaction, type BotToolOAuthRecord } from '../bot-t
 import type { BotToolDiscoveryOptions } from './bot-tool-oauth-discovery'
 import { secureOAuthFetch, type OAuthFetch } from './secure-oauth-fetch'
 import type { AddressLookup } from './oauth-endpoint-address'
+import { ALLOW_BOT_EXTERNAL_TOOLS } from '../../../shared/settings/company-build-policy'
 
 /** One bot's credential: the host folder it belongs to and its id there. */
 export type BotToolOAuthKey = { folder: string; credentialId: string }
@@ -42,6 +43,12 @@ export const REFRESH_MARGIN_MS = 60_000
 export const keyOf = (key: BotToolOAuthKey): string => `${key.folder}\0${key.credentialId}`
 
 export function fetchFor(resource: string, signal?: AbortSignal): OAuthFetch {
+  if (!ALLOW_BOT_EXTERNAL_TOOLS) {
+    // Token exchange, refresh and revocation all pass through here.
+    return async () => {
+      throw new BotToolSignInError('unsupported')
+    }
+  }
   return secureOAuthFetch({
     resource,
     ...(signal ? { signal } : {}),

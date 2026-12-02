@@ -16,6 +16,7 @@ import { useIntlLocale, useTranslate, type Translate } from '@/i18n/use-translat
 import { botAgentLabel } from '@/components/bots/bot-presentation'
 import { toolsLine } from '@/components/bots/bot-settings-row-states'
 import type { Bot } from '../../../../../shared/bot-types'
+import { ALLOW_BOT_EXTERNAL_TOOLS } from '../../../../../shared/settings/company-build-policy'
 import type {
   BotInheritedTool,
   BotOwnTool,
@@ -249,7 +250,7 @@ export function BotToolsSection({ bot }: { bot: Bot }): React.JSX.Element {
         {tools?.hostMcpServers !== undefined ? (
           <BotHostMcpServersRow bot={bot} enabled={tools.hostMcpServers} />
         ) : null}
-        <ComposioToolRow bot={bot} />
+        {ALLOW_BOT_EXTERNAL_TOOLS ? <ComposioToolRow bot={bot} /> : null}
         {tools
           ? tools.own
               // The Composio row above is this tool, drawn as its app catalog.

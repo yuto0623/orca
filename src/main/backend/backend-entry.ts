@@ -24,6 +24,7 @@ import type { createUsageService } from './usage-service'
 import type { UsageWorktreeCatalog } from '../usage/usage-store-host'
 import { installFatalSignalListenerGuard } from '../crash-reporting/fatal-signal-listener-guard'
 import { DESKTOP_OWNER_POLL_MS, watchDesktopOwner } from './backend-desktop-owner-watch'
+import { installCompanyGlobalFetchGuard } from '../../shared/network/company-blocked-hosts'
 
 // A fatal V8 trap must crash, never spin on a JS fault-signal listener.
 installFatalSignalListenerGuard()
@@ -31,6 +32,7 @@ dropE2eSpawnLogOutsideE2e()
 clearWindowsStdHandleInheritance()
 installWindowsIsolatedSpawner()
 ignoreInheritedWslHostsGateState()
+installCompanyGlobalFetchGuard()
 
 const parent:
   | {

@@ -6,6 +6,7 @@ import { connect as tlsConnect, type ConnectionOptions as TlsConnectionOptions }
 import WebSocket, { type ClientOptions } from 'ws'
 import { normalizeProxyBypassRules, normalizeProxyUrl } from '../network-proxy'
 import { matchesProxyBypassRules } from '../proxy-bypass-rules'
+import { assertCompanyAllowedUrl } from '../company-blocked-hosts'
 
 const DEFAULT_PROXY_CONNECT_TIMEOUT_MS = 15_000
 const SECURE_PROXY_ENV_KEYS = ['https_proxy', 'HTTPS_PROXY', 'all_proxy', 'ALL_PROXY'] as const
@@ -305,6 +306,7 @@ export function createEnvProxiedWebSocket(
   options?: WebSocketClientOptions,
   env: Record<string, string | undefined> = process.env
 ): WebSocket {
+  assertCompanyAllowedUrl(url)
   if (options?.agent !== undefined) {
     return new WebSocket(url, options)
   }

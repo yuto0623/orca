@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { setMainHttpClient } from '../network/http-client'
+import { ALLOW_BOT_EXTERNAL_TOOLS } from '../../shared/settings/company-build-policy'
 import { ComposioApi, ComposioKeyScopeError, ComposioUnavailableError } from './composio-api'
 import { ComposioKeyHealth } from './composio-key-health'
 
@@ -60,24 +61,28 @@ describe('Composio HTTP client', () => {
     vi.unstubAllGlobals()
   })
 
-  it('reads Composio through the main HTTP client without cookies', async () => {
-    const seen: [string, RequestInit['credentials']][] = []
-    setMainHttpClient({
-      fetch: async (url, init) => {
-        seen.push([url, init?.credentials])
-        throw new Error('main client')
-      },
-      proxySession: () => null
-    })
-    vi.stubGlobal('fetch', () => {
-      throw new Error('global fetch')
-    })
+  // Company builds block backend.composio.dev in the main HTTP client.
+  it.skipIf(!ALLOW_BOT_EXTERNAL_TOOLS)(
+    'reads Composio through the main HTTP client without cookies',
+    async () => {
+      const seen: [string, RequestInit['credentials']][] = []
+      setMainHttpClient({
+        fetch: async (url, init) => {
+          seen.push([url, init?.credentials])
+          throw new Error('main client')
+        },
+        proxySession: () => null
+      })
+      vi.stubGlobal('fetch', () => {
+        throw new Error('global fetch')
+      })
 
-    await expect(new ComposioApi('k').apps({ limit: 1 })).rejects.toThrow(
-      'Composio didn’t answer. Check your connection.'
-    )
-    expect(seen).toEqual([
-      ['https://backend.composio.dev/api/v3.1/toolkits?sort_by=usage&limit=1', 'omit']
-    ])
-  })
+      await expect(new ComposioApi('k').apps({ limit: 1 })).rejects.toThrow(
+        'Composio didn’t answer. Check your connection.'
+      )
+      expect(seen).toEqual([
+        ['https://backend.composio.dev/api/v3.1/toolkits?sort_by=usage&limit=1', 'omit']
+      ])
+    }
+  )
 })

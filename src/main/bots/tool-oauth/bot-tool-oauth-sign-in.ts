@@ -29,6 +29,7 @@ import {
   type BotToolOAuthKey
 } from './bot-tool-oauth'
 import { revokeTokens } from './bot-tool-oauth-revoke'
+import { ALLOW_BOT_EXTERNAL_TOOLS } from '../../../shared/settings/company-build-policy'
 
 /**
  * One sign-in waiting for the browser. The caller that started it owns it: the callback that
@@ -104,6 +105,9 @@ export async function beginBotToolSignIn(
   key: BotToolOAuthKey,
   { redirectUri, signal }: { redirectUri: string; signal?: AbortSignal }
 ): Promise<BotToolSignInAttempt> {
+  if (!ALLOW_BOT_EXTERNAL_TOOLS) {
+    throw new BotToolSignInError('unsupported')
+  }
   const entry = readBotToolOAuth(key.folder, key.credentialId)
   if (!entry) {
     throw new BotToolSignInError('no-tool')

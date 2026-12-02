@@ -9,9 +9,13 @@ import {
 } from '../../shared/google/google-bot-connect-state'
 import { resolveGoogleConnect } from '../google/google-connect-slot'
 import { BOT_TOKEN_ENDED, botOfToken } from './bot-of-caller'
+import { ALLOW_BOT_EXTERNAL_TOOLS } from '../../shared/settings/company-build-policy'
 
 /** Null when the bot may use Google; else the one sentence to act on. A non-bot caller is the owner. */
 export function botGoogleRefusal(bot: Pick<Bot, 'name' | 'google'> | null): string | null {
+  if (bot && !ALLOW_BOT_EXTERNAL_TOOLS) {
+    return 'Google is disabled for bots in this build.'
+  }
   if (!bot || bot.google === true) {
     return null
   }
