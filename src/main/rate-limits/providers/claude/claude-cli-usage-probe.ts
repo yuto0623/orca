@@ -1,11 +1,14 @@
+import { mkdir } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import type { ClaudeStatusLineRateLimits } from '../../../../shared/agent-usage/rate-limits/claude-statusline-rate-limits'
 import type { NetworkProxySettings } from '../../../../shared/network/network-proxy'
 import { buildConfiguredProxyEnv } from '../../../../shared/network/network-proxy'
 import type { ClaudeRuntimeAuthPreparation } from '../../../claude-accounts/runtime-auth/runtime-auth-types'
 import { applyClaudeEnvPatch } from '../../../claude-accounts/runtime-auth/environment'
-import { resolveClaudeCommand, withCliRuntimeOnPath } from '../../../codex-cli/command'
+import { resolveClaudeCommandAsync } from '../../../codex-cli/command'
+import { withCliRuntimeOnPathAsync } from '../../../../shared/shell/command-resolution/node-cli-command-async-resolution'
 import { terminateCodexProbeChild } from '../../../codex-cli/codex-probe-termination'
-import { resolveHiddenProbeCwd } from '../../../lib/hidden-probe-cwd'
 import { spawnProcessOnWorkerThread } from '../../../worker-thread-child-process/worker-thread-child-process'
 
 const PROBE_TIMEOUT_MS = 60_000
@@ -71,24 +74,27 @@ export function readClaudeRateLimitEventLine(
 }
 
 /** One minimal headless Claude Code turn on the user's subscription login; null when no windows arrive. */
-export function probeClaudeCliUsage(options: {
+export async function probeClaudeCliUsage(options: {
   authPreparation: ClaudeRuntimeAuthPreparation | undefined
   configDir: string | null
   networkProxySettings?: NetworkProxySettings
   signal: AbortSignal
 }): Promise<ClaudeStatusLineRateLimits | null> {
-  const command = resolveClaudeCommand()
+  const command = await resolveClaudeCommandAsync()
   // Auth env vars would bill API usage instead of reading subscription windows.
   const env = applyClaudeEnvPatch(
     { ...process.env, ...buildConfiguredProxyEnv(options.networkProxySettings) },
     options.authPreparation?.envPatch ?? {},
     { stripAuthEnv: true }
   )
+  // An empty folder outside any project, so no project settings or CLAUDE.md load.
+  const cwd = join(tmpdir(), 'orca-claude-usage-probe')
+  await mkdir(cwd, { recursive: true })
   const child = spawnProcessOnWorkerThread({
     program: command,
     args: CLAUDE_CLI_USAGE_PROBE_ARGS,
-    cwd: resolveHiddenProbeCwd(),
-    env: withCliRuntimeOnPath(command, env)
+    cwd,
+    env: await withCliRuntimeOnPathAsync(command, env)
   })
   return new Promise((resolve) => {
     let buffer = ''

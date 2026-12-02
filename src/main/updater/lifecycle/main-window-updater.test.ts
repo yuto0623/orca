@@ -2,6 +2,7 @@ import { EventEmitter } from 'node:events'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { BrowserWindow } from 'electron'
 import type { NativeSettingsProjection } from '../../core-desktop/native-settings-projection'
+import { ENABLE_DESKTOP_UPDATER } from '../../../shared/settings/company-build-policy'
 
 const loadUpdaterService = vi.fn(() => new Promise<never>(() => {}))
 const electronApp = Object.assign(new EventEmitter(), { getVersion: () => '1.0.0' })
@@ -37,23 +38,31 @@ describe('scheduleMainWindowAutoUpdaterSetup', () => {
     return window
   }
 
-  it('starts updater setup a few seconds after first paint, not on the paint tick', async () => {
-    await scheduleForShownWindow()
+  // Company builds never set up the updater; see company-build-policy.ts.
+  it.skipIf(!ENABLE_DESKTOP_UPDATER)(
+    'starts updater setup a few seconds after first paint, not on the paint tick',
+    async () => {
+      await scheduleForShownWindow()
 
-    await vi.advanceTimersByTimeAsync(2_999)
-    expect(loadUpdaterService).not.toHaveBeenCalled()
-    await vi.advanceTimersByTimeAsync(1)
-    expect(loadUpdaterService).toHaveBeenCalledTimes(1)
-  })
+      await vi.advanceTimersByTimeAsync(2_999)
+      expect(loadUpdaterService).not.toHaveBeenCalled()
+      await vi.advanceTimersByTimeAsync(1)
+      expect(loadUpdaterService).toHaveBeenCalledTimes(1)
+    }
+  )
 
-  it('still sets up after a quit another handler canceled', async () => {
-    await scheduleForShownWindow()
-    // A canceled quit emits before-quit but never will-quit.
-    electronApp.emit('before-quit', { defaultPrevented: true })
+  // Company builds never set up the updater; see company-build-policy.ts.
+  it.skipIf(!ENABLE_DESKTOP_UPDATER)(
+    'still sets up after a quit another handler canceled',
+    async () => {
+      await scheduleForShownWindow()
+      // A canceled quit emits before-quit but never will-quit.
+      electronApp.emit('before-quit', { defaultPrevented: true })
 
-    await vi.advanceTimersByTimeAsync(3_000)
-    expect(loadUpdaterService).toHaveBeenCalledTimes(1)
-  })
+      await vi.advanceTimersByTimeAsync(3_000)
+      expect(loadUpdaterService).toHaveBeenCalledTimes(1)
+    }
+  )
 
   it('never sets up once the quit is final', async () => {
     await scheduleForShownWindow()
